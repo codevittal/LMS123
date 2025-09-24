@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-gray-50">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LaborLink - Worker & Provider Hub</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Custom styles */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Simple transition for smoother UI changes */
+        .transition-all {
+            transition: all 0.3s ease-in-out;
+        }
+        .hidden { display: none; }
+        /* Star rating styles */
+        .star-rating input[type="radio"] { display: none; }
+        .star-rating label {
+            font-size: 2rem;
+            color: #d1d5db; /* gray-300 */
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .star-rating input[type="radio"]:checked ~ label,
+        .star-rating:not(:checked) > label:hover,
+        .star-rating:not(:checked) > label:hover ~ label {
+            color: #f59e0b; /* amber-500 */
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    </style>
+</head>
+<body class="h-full text-gray-800">
+
+    <!-- Main Application Container -->
+    <div id="app" class="min-h-screen bg-gray-100 flex flex-col">
+
+        <!-- Header -->
+        <header class="bg-white shadow-md w-full sticky top-0 z-20">
+            <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex items-center justify-between h-16">
+                    <div class="flex items-center">
+                        <i data-lucide="wrench" class="h-8 w-8 text-blue-600"></i>
+                        <span class="ml-2 text-2xl font-bold text-gray-800">LaborLink</span>
+                    </div>
+                    <div class="flex items-center">
+                         <div id="user-info" class="hidden items-center">
+                            <img id="user-avatar-header" src="https://placehold.co/40x40/E2E8F0/4A5568?text=U" class="h-8 w-8 rounded-full mr-3 object-cover">
+                            <span id="user-name-display" class="font-medium mr-4"></span>
+                            <button id="profile-button" class="p-2 rounded-full hover:bg-gray-200 transition-colors">
+                                <i data-lucide="user-cog" class="h-6 w-6 text-gray-600"></i>
+                            </button>
+                            <button id="logout-button" class="ml-2 px-4 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition-colors" data-translate-key="sign_out">
+                                Sign Out
+                            </button>
+                        </div>
+                        <button id="language-toggle-btn" class="ml-4 p-2 w-10 h-10 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors">
+                            <span class="font-bold text-gray-600 text-sm">HI</span>
+                        </button>
+                    </div>
+                </div>
+            </nav>
+        </header>
+
+        <!-- Main Content -->
+        <main class="flex-grow">
+            <!-- Loading Spinner -->
+            <div id="loading-spinner" class="fixed inset-0 bg-gray-500 bg-opacity-50 flex items-center justify-center z-50">
+                <div class="animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-blue-500"></div>
+            </div>
+
+            <!-- Login Section -->
+            <div id="login-section" class="max-w-md mx-auto mt-12 p-8 bg-white rounded-xl shadow-lg">
+                <h2 class="text-3xl font-bold text-center text-gray-800 mb-2" data-translate-key="welcome_title">Welcome!</h2>
+                <p class="text-center text-gray-500 mb-8" data-translate-key="welcome_subtitle">Find work or workers near you.</p>
+                <form id="login-form">
+                    <div class="mb-6">
+                        <label for="mobile" class="block text-sm font-medium text-gray-700 mb-1" data-translate-key="mobile_label">Mobile Number</label>
+                        <div class="relative">
+                           <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                               <i data-lucide="smartphone" class="h-5 w-5 text-gray-400"></i>
+                           </div>
+                           <input type="tel" id="mobile" name="mobile" class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-blue-500 focus:border-blue-500" placeholder="e.g., 9876543210" required pattern="[0-9]{10}">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition-all focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500" data-translate-key="sign_in_register">
+                        Sign In / Register
+                    </button>
+                </form>
+            </div>
+
+            <!-- Role Selection -->
+            <div id="role-selection-section" class="hidden max-w-lg mx-auto mt-12 p-8 bg-white rounded-xl shadow-lg text-center">
+                <h2 class="text-2xl font-bold mb-4" data-translate-key="complete_profile_title">Complete Your Profile</h2>
+                <p class="text-gray-600 mb-8" data-translate-key="complete_profile_subtitle">Are you here to find work or hire workers?</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <button data-role="worker" class="role-choice-btn flex flex-col items-center justify-center p-6 bg-gray-50 border-2 border-transparent rounded-lg hover:bg-blue-100 hover:border-blue-500 transition-all">
+                        <i data-lucide="hard-hat" class="h-12 w-12 text-blue-600 mb-3"></i>
+                        <span class="text-lg font-semibold" data-translate-key="role_worker">I'm a Worker</span>
+                        <p class="text-sm text-gray-500 mt-1" data-translate-key="role_worker_desc">Looking for job opportunities.</p>
+                    </button>
+                    <button data-role="provider" class="role-choice-btn flex flex-col items-center justify-center p-6 bg-gray-50 border-2 border-transparent rounded-lg hover:bg-green-100 hover:border-green-500 transition-all">
+                        <i data-lucide="clipboard-user" class="h-12 w-12 text-green-600 mb-3"></i>
+                        <span class="text-lg font-semibold" data-translate-key="role_provider">I'm a Work Provider</span>
+                        <p class="text-sm text-gray-500 mt-1" data-translate-key="role_provider_desc">Looking to hire skilled labor.</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Main Dashboard (Logged In) -->
+            <div id="dashboard-section" class="hidden max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+                <!-- Dashboard content will be dynamically inserted here -->
+            </div>
+
+        </main>
+        
+        <!-- Footer -->
+        <footer class="bg-white mt-8">
+            <div class="max-w-7xl mx-auto py-4 px-4 sm:px-6 lg:px-8 text-center text-gray-500">
+                <p>&copy; <span id="footer-year"></span> LaborLink. All rights reserved.</p>
+            </div>
+        </footer>
+
+    </div>
+
+    <!-- Modals Container -->
+    <div id="modal-container"></div>
+    
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 right-5 bg-gray-800 text-white py-3 px-6 rounded-lg shadow-lg transition-all transform translate-y-20 opacity-0">
+        <p id="toast-message"></p>
+    </div>
+
+
+    <!-- Firebase SDKs -->
+    <script type="module">
+        // Import Firebase modules
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, addDoc, onSnapshot, query, where, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
+
+        // --- GLOBAL CONFIG AND STATE ---
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { apiKey: "YOUR_API_KEY", authDomain: "YOUR_AUTH_DOMAIN", projectId: "YOUR_PROJECT_ID", storageBucket: "YOUR_STORAGE_BUCKET" };
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'laborlink-app';
+        
+        let app, auth, db, storage;
+        let currentUser = null;
+        let currentUserProfile = null;
+        let jobsUnsubscribe = null;
+        let myJobsUnsubscribe = null;
+        let myPostedJobsUnsubscribe = null;
+        let currentLanguage = 'en';
+        let selectedProfilePhotoFile = null;
+        
+        // --- UI ELEMENTS ---
+        const el = {
+            app: document.getElementById('app'),
+            loadingSpinner: document.getElementById('loading-spinner'),
+            loginSection: document.getElementById('login-section'),
+            roleSelectionSection: document.getElementById('role-selection-section'),
+            dashboardSection: document.getElementById('dashboard-section'),
+            userInfo: document.getElementById('user-info'),
+            userNameDisplay: document.getElementById('user-name-display'),
+            userAvatarHeader: document.getElementById('user-avatar-header'),
+            logoutButton: document.getElementById('logout-button'),
+            profileButton: document.getElementById('profile-button'),
+            loginForm: document.getElementById('login-form'),
+            modalContainer: document.getElementById('modal-container'),
+            languageToggleBtn: document.getElementById('language-toggle-btn'),
+        };
+
+        // --- TRANSLATIONS ---
+        const translations = {
+            en: {
+                welcome_title: "Welcome!",
+                welcome_subtitle: "Find work or workers near you.",
+                mobile_label: "Mobile Number",
+                sign_in_register: "Sign In / Register",
+                complete_profile_title: "Complete Your Profile",
+                complete_profile_subtitle: "Are you here to find work or hire workers?",
+                role_worker: "I'm a Worker",
+                role_worker_desc: "Looking for job opportunities.",
+                role_provider: "I'm a Work Provider",
+                role_provider_desc: "Looking to hire skilled labor.",
+                sign_out: "Sign Out",
+                available_jobs: "Available Jobs",
+                search_placeholder: "Search by skill or title...",
+                my_jobs: "My Jobs",
+                my_posted_jobs: "My Posted Jobs",
+                post_new_job: "Post New Job",
+                provider_info: "Provider Info",
+                my_ratings: "My Ratings",
+                efficiency: "Efficiency",
+                punctuality: "Punctuality",
+                not_rated: "Not rated",
+            },
+            hi: {
+                welcome_title: "आपका स्वागत है!",
+                welcome_subtitle: "अपने आस-पास काम या कर्मचारी खोजें।",
+                mobile_label: "मोबाइल नंबर",
+                sign_in_register: "साइन इन / रजिस्टर करें",
+                complete_profile_title: "अपनी प्रोफाइल पूरी करें",
+                complete_profile_subtitle: "क्या आप यहां काम खोजने या कर्मचारियों को काम पर रखने के लिए हैं?",
+                role_worker: "मैं एक कर्मचारी हूँ",
+                role_worker_desc: "नौकरी के अवसर ढूंढ रहा हूँ।",
+                role_provider: "मैं एक कार्य प्रदाता हूँ",
+                role_provider_desc: "कुशल श्रमिक किराए पर लेना चाहता हूँ।",
+                sign_out: "साइन आउट",
+                available_jobs: "उपलब्ध नौकरियां",
+                search_placeholder: "कौशल या शीर्षक से खोजें...",
+                my_jobs: "मेरी नौकरियां",
+                my_posted_jobs: "मेरी पोस्ट की गई नौकरियाँ",
+                post_new_job: "नई नौकरी पोस्ट करें",
+                provider_info: "प्रदाता जानकारी",
+                my_ratings: "मेरी रेटिंग",
+                efficiency: "कुशलता",
+                punctuality: "समय की पाबंदी",
+                not_rated: "रेटेड नहीं",
+            }
+        };
+
+        // --- UTILITY FUNCTIONS ---
+        const showToast = (message, duration = 3000) => {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden', 'translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 500);
+            }, duration);
+        };
+        
+        const showLoading = (isLoading) => {
+            el.loadingSpinner.style.display = isLoading ? 'flex' : 'none';
+        };
+
+        const renderStars = (rating) => {
+            let stars = '';
+            const fullStars = Math.floor(rating);
+            const halfStar = rating % 1 >= 0.5 ? 1 : 0;
+            const emptyStars = 5 - fullStars - halfStar;
+            for(let i=0; i<fullStars; i++) stars += `<i data-lucide="star" class="h-5 w-5 text-amber-400 fill-current"></i>`;
+            if(halfStar) stars += `<i data-lucide="star-half" class="h-5 w-5 text-amber-400 fill-current"></i>`;
+            for(let i=0; i<emptyStars; i++) stars += `<i data-lucide="star" class="h-5 w-5 text-gray-300"></i>`;
+            return `<div class="flex items-center justify-center">${stars}<span class="text-sm text-gray-500 ml-1">(${rating.toFixed(1)})</span></div>`;
+        };
+
+        const formatDate = (timestamp) => {
+            if (!timestamp) return 'N/A';
+            return new Date(timestamp.seconds * 1000).toLocaleDateString();
+        };
+        
+        const switchLanguage = (lang) => {
+            currentLanguage = lang;
+            document.querySelectorAll('[data-translate-key]').forEach(element => {
+                const key = element.dataset.translateKey;
+                if (translations[lang][key]) {
+                    if (element.placeholder !== undefined) {
+                        element.placeholder = translations[lang][key];
+                    } else {
+                        element.textContent = translations[lang][key];
+                    }
+                }
+            });
+            el.languageToggleBtn.querySelector('span').textContent = lang === 'en' ? 'HI' : 'EN';
+        };
+
+        // --- UI RENDERING ---
+        function renderDashboard() {
+            if (!currentUserProfile) return;
+            if (currentUserProfile.role === 'worker') {
+                renderWorkerDashboard();
+            } else if (currentUserProfile.role === 'provider') {
+                renderProviderDashboard();
+            }
+        }
+        
+        function renderWorkerDashboard() {
+            el.dashboardSection.innerHTML = `
+                <div class="flex flex-col lg:flex-row gap-8">
+                    <div class="w-full lg:w-2/3">
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h2 class="text-2xl font-bold mb-4" data-translate-key="available_jobs">Available Jobs</h2>
+                            <div class="mb-4">
+                                <input id="search-jobs" type="text" data-translate-key="search_placeholder" placeholder="Search by skill or title..." class="w-full p-2 border border-gray-300 rounded-lg">
+                            </div>
+                            <div id="available-jobs-list" class="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                                <p class="text-gray-500">Searching for jobs...</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full lg:w-1/3">
+                         <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h2 class="text-2xl font-bold mb-4" data-translate-key="my_jobs">My Jobs</h2>
+                            <div id="my-jobs-list" class="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                                <p class="text-gray-500">No jobs taken yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            attachJobSearchListener();
+            listenForAvailableJobs();
+            listenForMyJobs('worker');
+            switchLanguage(currentLanguage);
+        }
+        
+        function renderProviderDashboard() {
+             el.dashboardSection.innerHTML = `
+                <div class="flex flex-col lg:flex-row gap-8">
+                    <div class="w-full lg:w-2/3">
+                        <div class="bg-white p-6 rounded-xl shadow-lg">
+                             <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-2xl font-bold" data-translate-key="my_posted_jobs">My Posted Jobs</h2>
+                                <button id="post-job-btn" class="bg-green-500 text-white font-bold py-2 px-4 rounded-lg hover:bg-green-600 transition-all flex items-center">
+                                    <i data-lucide="plus" class="h-5 w-5 mr-1"></i> <span data-translate-key="post_new_job">Post New Job</span>
+                                </button>
+                            </div>
+                            <div id="my-posted-jobs-list" class="space-y-4 max-h-[60vh] overflow-y-auto pr-2">
+                                <p class="text-gray-500">You haven't posted any jobs yet.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="w-full lg:w-1/3">
+                         <div class="bg-white p-6 rounded-xl shadow-lg">
+                            <h2 class="text-2xl font-bold mb-4" data-translate-key="provider_info">Provider Info</h2>
+                            <div class="space-y-2 text-gray-600">
+                                <p><strong>Name:</strong> ${currentUserProfile.name}</p>
+                                <p><strong>Mobile:</strong> ${currentUserProfile.mobile}</p>
+                                <div class="flex items-center">
+                                    <strong class="mr-2">Rating:</strong> ${currentUserProfile.avgPayRating ? renderStars(currentUserProfile.avgPayRating) : 'Not rated yet.'}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('post-job-btn').addEventListener('click', openPostJobModal);
+            lucide.createIcons();
+            listenForMyJobs('provider');
+            switchLanguage(currentLanguage);
+        }
+
+        // --- MODAL RENDERING ---
+        function openProfileModal() {
+            const isWorker = currentUserProfile.role === 'worker';
+            const workerRatingsHTML = isWorker ? `
+                <div class="mt-4 border-t pt-4">
+                    <h3 class="text-lg font-semibold mb-2" data-translate-key="my_ratings">My Ratings</h3>
+                    <div class="grid grid-cols-2 gap-4 text-center">
+                        <div>
+                            <p class="text-sm text-gray-500" data-translate-key="efficiency">Efficiency</p>
+                            ${currentUserProfile.avgEfficiency ? renderStars(currentUserProfile.avgEfficiency) : `<p class="text-gray-400" data-translate-key="not_rated">Not rated</p>`}
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500" data-translate-key="punctuality">Punctuality</p>
+                            ${currentUserProfile.avgPunctuality ? renderStars(currentUserProfile.avgPunctuality) : `<p class="text-gray-400" data-translate-key="not_rated">Not rated</p>`}
+                        </div>
+                    </div>
+                </div>` : '';
+
+            const modalHTML = `
+                <div id="profile-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40">
+                    <div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-lg m-4 transform transition-all opacity-0 -translate-y-10 overflow-y-auto max-h-[90vh]">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold">My Profile</h2>
+                            <button id="close-profile-modal" class="p-1 rounded-full hover:bg-gray-200"><i data-lucide="x" class="h-6 w-6"></i></button>
+                        </div>
+                         <div class="relative w-24 h-24 mx-auto mb-4">
+                            <img id="profile-modal-img" src="${currentUserProfile.photoURL || 'https://placehold.co/100x100/E2E8F0/4A5568?text=Me'}" class="w-24 h-24 rounded-full object-cover border-2 border-gray-200">
+                            <label for="profile-photo-upload" class="absolute inset-0 flex items-center justify-center bg-black bg-opacity-50 rounded-full cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
+                                <i data-lucide="camera" class="h-6 w-6 text-white"></i>
+                            </label>
+                            <input type="file" id="profile-photo-upload" class="hidden" accept="image/*">
+                        </div>
+                        <form id="profile-form">
+                            <div class="mb-4">
+                                <label for="profile-name" class="block text-sm font-medium text-gray-700">Full Name</label>
+                                <input type="text" id="profile-name" value="${currentUserProfile.name || ''}" class="mt-1 w-full p-2 border rounded-lg" required>
+                            </div>
+                             <div class="mb-4">
+                                <label class="block text-sm font-medium text-gray-700">Mobile Number</label>
+                                <p class="mt-1 w-full p-2 bg-gray-100 rounded-lg text-gray-500">${currentUserProfile.mobile}</p>
+                            </div>
+                            ${isWorker ? `
+                            <div class="mb-4">
+                                <label for="profile-skills" class="block text-sm font-medium text-gray-700">Skills (comma-separated)</label>
+                                <input type="text" id="profile-skills" value="${(currentUserProfile.skills || []).join(', ')}" class="mt-1 w-full p-2 border rounded-lg" placeholder="e.g., Painting, Plumbing, Electrical">
+                            </div>` : ''}
+                            ${workerRatingsHTML}
+                            <div class="mt-6 flex justify-end">
+                                <button type="submit" class="bg-blue-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-blue-700">Save Changes</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            el.modalContainer.innerHTML = modalHTML;
+            switchLanguage(currentLanguage);
+            lucide.createIcons();
+            
+            const modal = document.getElementById('profile-modal');
+            const modalContent = modal.querySelector('.bg-white');
+            setTimeout(() => {
+                 modalContent.classList.remove('opacity-0', '-translate-y-10');
+            }, 10);
+            
+            document.getElementById('close-profile-modal').addEventListener('click', () => {
+                el.modalContainer.innerHTML = '';
+                selectedProfilePhotoFile = null;
+            });
+            document.getElementById('profile-photo-upload').addEventListener('change', (e) => {
+                const file = e.target.files[0];
+                if (file) {
+                    selectedProfilePhotoFile = file;
+                    document.getElementById('profile-modal-img').src = URL.createObjectURL(file);
+                }
+            });
+            document.getElementById('profile-form').addEventListener('submit', handleProfileUpdate);
+        }
+        
+        function openPostJobModal() {
+             const modalHTML = `
+                <div id="post-job-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40">
+                    <div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-lg m-4 transform transition-all opacity-0 -translate-y-10">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold">Post a New Job</h2>
+                            <button id="close-post-job-modal" class="p-1 rounded-full hover:bg-gray-200"><i data-lucide="x" class="h-6 w-6"></i></button>
+                        </div>
+                        <form id="post-job-form">
+                            <div class="mb-4">
+                                <label for="job-title" class="block text-sm font-medium text-gray-700">Job Title</label>
+                                <input type="text" id="job-title" class="mt-1 w-full p-2 border rounded-lg" required placeholder="e.g., House Painter Needed">
+                            </div>
+                             <div class="mb-4">
+                                <label for="job-description" class="block text-sm font-medium text-gray-700">Description</label>
+                                <textarea id="job-description" rows="4" class="mt-1 w-full p-2 border rounded-lg" required placeholder="Describe the work in detail..."></textarea>
+                            </div>
+                             <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label for="job-pay" class="block text-sm font-medium text-gray-700">Pay (INR)</label>
+                                    <input type="number" id="job-pay" class="mt-1 w-full p-2 border rounded-lg" required placeholder="e.g., 500">
+                                </div>
+                                <div>
+                                    <label for="job-location" class="block text-sm font-medium text-gray-700">Location</label>
+                                    <input type="text" id="job-location" class="mt-1 w-full p-2 border rounded-lg" required placeholder="e.g., Sadar Bazaar, Agra">
+                                </div>
+                            </div>
+                            <div class="mt-6 flex justify-end">
+                                <button type="submit" class="bg-green-600 text-white font-bold py-2 px-6 rounded-lg hover:bg-green-700">Post Job</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            `;
+            el.modalContainer.innerHTML = modalHTML;
+            lucide.createIcons();
+
+            const modal = document.getElementById('post-job-modal');
+            const modalContent = modal.querySelector('.bg-white');
+            setTimeout(() => {
+                 modalContent.classList.remove('opacity-0', '-translate-y-10');
+            }, 10);
+
+            document.getElementById('close-post-job-modal').addEventListener('click', () => el.modalContainer.innerHTML = '');
+            document.getElementById('post-job-form').addEventListener('submit', handlePostJob);
+        }
+
+        function openRatingModal(job) {
+            const isWorker = currentUserProfile.role === 'worker';
+            const ratingTitle = isWorker ? 'Rate the Work Provider' : 'Rate the Worker';
+            const ratingFields = isWorker 
+            ? `<div class="mb-4"><p class="font-medium mb-2">Payment Fairness & Timeliness</p><div class="star-rating flex flex-row-reverse justify-end"><input type="radio" id="pay-star5" name="rating" value="5" required/><label for="pay-star5" title="5 stars">★</label><input type="radio" id="pay-star4" name="rating" value="4" /><label for="pay-star4" title="4 stars">★</label><input type="radio" id="pay-star3" name="rating" value="3" /><label for="pay-star3" title="3 stars">★</label><input type="radio" id="pay-star2" name="rating" value="2" /><label for="pay-star2" title="2 stars">★</label><input type="radio" id="pay-star1" name="rating" value="1" /><label for="pay-star1" title="1 star">★</label></div></div>` 
+            : `<div class="mb-4"><p class="font-medium mb-2">Work Efficiency</p><div class="star-rating flex flex-row-reverse justify-end"><input type="radio" id="efficiency-star5" name="efficiency_rating" value="5" required/><label for="efficiency-star5" title="5 stars">★</label><input type="radio" id="efficiency-star4" name="efficiency_rating" value="4" /><label for="efficiency-star4" title="4 stars">★</label><input type="radio" id="efficiency-star3" name="efficiency_rating" value="3" /><label for="efficiency-star3" title="3 stars">★</label><input type="radio" id="efficiency-star2" name="efficiency_rating" value="2" /><label for="efficiency-star2" title="2 stars">★</label><input type="radio" id="efficiency-star1" name="efficiency_rating" value="1" /><label for="efficiency-star1" title="1 star">★</label></div></div><div class="mb-4"><p class="font-medium mb-2">Punctuality</p><div class="star-rating flex flex-row-reverse justify-end"><input type="radio" id="punctuality-star5" name="punctuality_rating" value="5" required/><label for="punctuality-star5" title="5 stars">★</label><input type="radio" id="punctuality-star4" name="punctuality_rating" value="4" /><label for="punctuality-star4" title="4 stars">★</label><input type="radio" id="punctuality-star3" name="punctuality_rating" value="3" /><label for="punctuality-star3" title="3 stars">★</label><input type="radio" id="punctuality-star2" name="punctuality_rating" value="2" /><label for="punctuality-star2" title="2 stars">★</label><input type="radio" id="punctuality-star1" name="punctuality_rating" value="1" /><label for="punctuality-star1" title="1 star">★</label></div></div>`;
+            const modalHTML = `<div id="rating-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-40"><div class="bg-white rounded-xl shadow-2xl p-8 w-full max-w-lg m-4 transform transition-all opacity-0 -translate-y-10"><div class="flex justify-between items-center mb-6"><h2 class="text-2xl font-bold">${ratingTitle}</h2><button id="close-rating-modal" class="p-1 rounded-full hover:bg-gray-200"><i data-lucide="x" class="h-6 w-6"></i></button></div><p class="text-gray-600 mb-4">For job: <strong>${job.title}</strong></p><form id="rating-form" data-job-id="${job.id}" data-provider-id="${job.providerId}" data-worker-id="${job.workerId}">${ratingFields}<div class="mt-6 flex justify-end"><button type="submit" class="bg-amber-500 text-white font-bold py-2 px-6 rounded-lg hover:bg-amber-600">Submit Rating</button></div></form></div></div>`;
+            el.modalContainer.innerHTML = modalHTML;
+            lucide.createIcons();
+
+            const modal = document.getElementById('rating-modal');
+            const modalContent = modal.querySelector('.bg-white');
+            setTimeout(() => { modalContent.classList.remove('opacity-0', '-translate-y-10'); }, 10);
+
+            document.getElementById('close-rating-modal').addEventListener('click', () => el.modalContainer.innerHTML = '');
+            document.getElementById('rating-form').addEventListener('submit', handleRatingSubmit);
+        }
+
+        // --- FIRESTORE DATA LISTENERS ---
+        function listenForAvailableJobs(searchTerm = '') {
+            if(jobsUnsubscribe) jobsUnsubscribe();
+            
+            const jobsRef = collection(db, `artifacts/${appId}/public/data/jobs`);
+            const q = query(jobsRef, where("status", "==", "open"));
+
+            jobsUnsubscribe = onSnapshot(q, (snapshot) => {
+                const listEl = document.getElementById('available-jobs-list');
+                if (!listEl) return;
+
+                let jobs = [];
+                snapshot.forEach(doc => jobs.push({ id: doc.id, ...doc.data() }));
+                
+                const lowerSearchTerm = searchTerm.toLowerCase();
+                const filteredJobs = jobs.filter(job => job.title.toLowerCase().includes(lowerSearchTerm) || job.description.toLowerCase().includes(lowerSearchTerm));
+
+                if (filteredJobs.length === 0) {
+                    listEl.innerHTML = `<p class="text-gray-500 text-center py-4">No available jobs found.</p>`;
+                    return;
+                }
+                
+                listEl.innerHTML = filteredJobs.map(job => `
+                    <div class="border rounded-lg p-4 bg-white shadow-sm hover:shadow-md transition-shadow">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <h3 class="font-bold text-lg text-blue-700">${job.title}</h3>
+                                <div class="flex items-center text-sm text-gray-500 mt-1">
+                                    <img src="${job.providerPhotoURL || 'https://placehold.co/24x24/E2E8F0/4A5568?text=P'}" class="w-6 h-6 rounded-full mr-2 object-cover">
+                                    <span>${job.providerName}</span>
+                                    ${job.providerAvgPayRating > 0 ? `<span class="ml-2 flex items-center"><i data-lucide="star" class="h-4 w-4 text-amber-400 fill-current mr-1"></i> ${job.providerAvgPayRating.toFixed(1)}</span>` : ''}
+                                </div>
+                                <p class="text-sm text-gray-500 mt-1"><i data-lucide="map-pin" class="inline-block h-4 w-4 mr-1"></i>${job.location}</p>
+                            </div>
+                            <span class="font-bold text-green-600 text-lg">₹${job.pay}</span>
+                        </div>
+                        <p class="text-gray-600 my-2">${job.description}</p>
+                        <div class="flex justify-between items-center mt-3">
+                            <span class="text-xs text-gray-400">Posted on: ${formatDate(job.createdAt)}</span>
+                            <button data-job-id="${job.id}" class="accept-job-btn bg-blue-500 text-white font-semibold py-1 px-3 rounded-md hover:bg-blue-600">Accept Job</button>
+                        </div>
+                    </div>
+                `).join('');
+
+                lucide.createIcons();
+                document.querySelectorAll('.accept-job-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => acceptJob(e.target.dataset.jobId));
+                });
+            }, (error) => {
+                console.error("Error fetching jobs:", error);
+                showToast('Error fetching jobs.', 5000);
+            });
+        }
+        
+        function listenForMyJobs(role) {
+            const listElId = role === 'worker' ? 'my-jobs-list' : 'my-posted-jobs-list';
+            const queryField = role === 'worker' ? 'workerId' : 'providerId';
+            
+            if(role === 'worker' && myJobsUnsubscribe) myJobsUnsubscribe();
+            if(role === 'provider' && myPostedJobsUnsubscribe) myPostedJobsUnsubscribe();
+            
+            const jobsRef = collection(db, `artifacts/${appId}/public/data/jobs`);
+            const q = query(jobsRef, where(queryField, "==", currentUser.uid));
+            
+            const unsubscribe = onSnapshot(q, (snapshot) => {
+                const listEl = document.getElementById(listElId);
+                if (!listEl) return;
+                
+                let jobs = [];
+                snapshot.forEach(doc => jobs.push({ id: doc.id, ...doc.data() }));
+
+                jobs.sort((a, b) => {
+                    const order = { 'in-progress': 1, 'completed': 2, 'open': 3 };
+                    return (order[a.status] || 99) - (order[b.status] || 99);
+                });
+
+                if (jobs.length === 0) {
+                    listEl.innerHTML = `<p class="text-gray-500 text-center py-4">${role === 'worker' ? 'No jobs taken yet.' : 'You have not posted any jobs.'}</p>`;
+                    return;
+                }
+                
+                listEl.innerHTML = jobs.map(job => renderMyJobCard(job, role)).join('');
+                lucide.createIcons();
+                attachMyJobsListeners(role);
+
+            }, (error) => {
+                console.error("Error fetching my jobs:", error);
+                showToast('Error fetching your jobs.', 5000);
+            });
+            
+            if (role === 'worker') myJobsUnsubscribe = unsubscribe;
+            else myPostedJobsUnsubscribe = unsubscribe;
+        }
+
+        function renderMyJobCard(job, role) {
+            const statusColors = {'open': 'bg-gray-200 text-gray-800','in-progress': 'bg-yellow-200 text-yellow-800',completed: 'bg-green-200 text-green-800'};
+            const statusText = job.status.replace('-', ' ').replace(/\b\w/g, l => l.toUpperCase());
+
+            let actionButton = '';
+            if (role === 'provider' && job.status === 'in-progress') {
+                actionButton = `<button data-job-id="${job.id}" class="complete-job-btn bg-green-500 text-white font-semibold py-1 px-3 rounded-md hover:bg-green-600">Mark as Complete</button>`;
+            } else if (job.status === 'completed') {
+                const alreadyRated = role === 'worker' ? job.workerRated : job.providerRated;
+                if (!alreadyRated) {
+                     actionButton = `<button data-job='${JSON.stringify(job)}' class="rate-btn bg-amber-500 text-white font-semibold py-1 px-3 rounded-md hover:bg-amber-600">Rate</button>`;
+                } else {
+                     actionButton = `<span class="text-sm text-gray-500 flex items-center"><i data-lucide="check-circle-2" class="h-4 w-4 mr-1 text-green-500"></i>Rated</span>`;
+                }
+            }
+            
+            const workerInfo = job.workerName
+                ? `<div class="flex items-center text-sm text-gray-500">
+                        <img src="${job.workerPhotoURL || 'https://placehold.co/24x24/E2E8F0/4A5568?text=W'}" class="w-6 h-6 rounded-full mr-2 object-cover">
+                        <span>${job.workerName}</span>
+                   </div>`
+                : '<p class="text-sm text-gray-500">Awaiting worker...</p>';
+
+            return `
+                <div class="border rounded-lg p-4 bg-white shadow-sm">
+                    <div class="flex justify-between items-start">
+                        <h3 class="font-bold text-lg">${job.title}</h3>
+                        <span class="text-xs font-bold py-1 px-2 rounded-full ${statusColors[job.status]}">${statusText}</span>
+                    </div>
+                    <p class="text-sm text-gray-500 my-1"><i data-lucide="map-pin" class="inline-block h-4 w-4 mr-1"></i>${job.location} | <span class="font-semibold text-green-600">₹${job.pay}</span></p>
+                    ${role === 'worker' ? `<p class="text-sm text-gray-500">Provider: ${job.providerName || '...'}</p>` : workerInfo}
+                    <div class="flex justify-between items-center mt-3">
+                         <span class="text-xs text-gray-400">Posted: ${formatDate(job.createdAt)}</span>
+                         ${actionButton}
+                    </div>
+                </div>
+            `;
+        }
+
+        function attachMyJobsListeners(role) {
+            if (role === 'provider') {
+                document.querySelectorAll('.complete-job-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => completeJob(e.target.dataset.jobId));
+                });
+            }
+             document.querySelectorAll('.rate-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    const jobData = JSON.parse(e.currentTarget.dataset.job);
+                    openRatingModal(jobData);
+                });
+            });
+        }
+        
+        function attachJobSearchListener() {
+            const searchInput = document.getElementById('search-jobs');
+            if(searchInput) {
+                searchInput.addEventListener('input', (e) => {
+                    listenForAvailableJobs(e.target.value);
+                });
+            }
+        }
+        
+        // --- EVENT HANDLERS & ACTIONS ---
+        const handleLogin = async (e) => {
+            e.preventDefault();
+            const mobile = el.loginForm.mobile.value;
+            if (mobile.length !== 10 || !/^\d+$/.test(mobile)) {
+                showToast("Please enter a valid 10-digit mobile number.");
+                return;
+            }
+            showLoading(true);
+            try {
+                localStorage.setItem('laborlink_mobile', mobile);
+                if (auth.currentUser) {
+                    await handleUserSession(auth.currentUser);
+                } else if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Login Error:", error);
+                showToast("Login failed. Please try again.");
+                showLoading(false);
+            }
+        };
+
+        const handleSetRole = async (e) => {
+            const role = e.currentTarget.dataset.role;
+            if (!role) return;
+            showLoading(true);
+            try {
+                await updateDoc(doc(db, `artifacts/${appId}/public/data/users`, currentUser.uid), { role });
+                currentUserProfile.role = role;
+                updateUIForLoggedInUser();
+            } catch (error) {
+                console.error("Error setting role: ", error);
+                showToast("Failed to set role. Please try again.");
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        const handleProfileUpdate = async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('profile-name').value;
+            const skills = document.getElementById('profile-skills')?.value.split(',').map(s => s.trim()).filter(s => s) || [];
+            
+            showLoading(true);
+            try {
+                let photoURL = currentUserProfile.photoURL;
+                if (selectedProfilePhotoFile) {
+                    const storageRef = ref(storage, `artifacts/${appId}/user_photos/${currentUser.uid}`);
+                    await uploadBytes(storageRef, selectedProfilePhotoFile);
+                    photoURL = await getDownloadURL(storageRef);
+                    selectedProfilePhotoFile = null;
+                }
+
+                const updateData = { name, photoURL };
+                if(currentUserProfile.role === 'worker') updateData.skills = skills;
+                await updateDoc(doc(db, `artifacts/${appId}/public/data/users`, currentUser.uid), updateData);
+                
+                Object.assign(currentUserProfile, updateData);
+                
+                el.userNameDisplay.textContent = `Hi, ${name}`;
+                el.userAvatarHeader.src = photoURL || 'https://placehold.co/40x40/E2E8F0/4A5568?text=U';
+                el.modalContainer.innerHTML = '';
+                showToast("Profile updated successfully!");
+            } catch (error) {
+                console.error("Error updating profile: ", error);
+                showToast("Failed to update profile.");
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        const handlePostJob = async (e) => {
+            e.preventDefault();
+            const form = e.target;
+            showLoading(true);
+            try {
+                await addDoc(collection(db, `artifacts/${appId}/public/data/jobs`), {
+                    providerId: currentUser.uid,
+                    providerName: currentUserProfile.name,
+                    providerPhotoURL: currentUserProfile.photoURL || null,
+                    providerAvgPayRating: currentUserProfile.avgPayRating || 0,
+                    title: form['job-title'].value,
+                    description: form['job-description'].value,
+                    pay: Number(form['job-pay'].value),
+                    location: form['job-location'].value,
+                    status: 'open',
+                    createdAt: serverTimestamp()
+                });
+                el.modalContainer.innerHTML = '';
+                showToast("Job posted successfully!");
+            } catch (error) {
+                console.error("Error posting job: ", error);
+                showToast("Failed to post job.");
+            } finally {
+                showLoading(false);
+            }
+        };
+        
+        const handleRatingSubmit = async (e) => {
+            e.preventDefault();
+            const { jobId, providerId, workerId } = e.target.dataset;
+            showLoading(true);
+            const batch = writeBatch(db);
+            const jobRef = doc(db, `artifacts/${appId}/public/data/jobs`, jobId);
+
+            try {
+                if (currentUserProfile.role === 'worker') {
+                    const ratingValue = Number(e.target.rating.value);
+                    const ratedUserRef = doc(db, `artifacts/${appId}/public/data/users`, providerId);
+                    batch.set(doc(collection(db, `artifacts/${appId}/public/data/ratings`)), {jobId, ratedBy: currentUser.uid, ratedUser: providerId, ratingType: 'pay', score: ratingValue, createdAt: serverTimestamp()});
+                    batch.update(jobRef, { workerRated: true });
+                    const providerDoc = await getDoc(ratedUserRef);
+                    const providerData = providerDoc.data() || {};
+                    const newCount = (providerData.payRatingCount || 0) + 1;
+                    const newAvg = ((providerData.avgPayRating || 0) * (providerData.payRatingCount || 0) + ratingValue) / newCount;
+                    batch.update(ratedUserRef, { avgPayRating: newAvg, payRatingCount: newCount });
+                } else {
+                    const efficiency = Number(e.target.efficiency_rating.value);
+                    const punctuality = Number(e.target.punctuality_rating.value);
+                    const ratedUserRef = doc(db, `artifacts/${appId}/public/data/users`, workerId);
+                    batch.set(doc(collection(db, `artifacts/${appId}/public/data/ratings`)), { jobId, ratedBy: currentUser.uid, ratedUser: workerId, ratingType: 'efficiency', score: efficiency, createdAt: serverTimestamp() });
+                    batch.set(doc(collection(db, `artifacts/${appId}/public/data/ratings`)), { jobId, ratedBy: currentUser.uid, ratedUser: workerId, ratingType: 'punctuality', score: punctuality, createdAt: serverTimestamp() });
+                    batch.update(jobRef, { providerRated: true });
+                    const workerDoc = await getDoc(ratedUserRef);
+                    const workerData = workerDoc.data() || {};
+                    const newCount = (workerData.ratingCount || 0) + 1;
+                    const newAvgEff = ((workerData.avgEfficiency || 0) * (workerData.ratingCount || 0) + efficiency) / newCount;
+                    const newAvgPunc = ((workerData.avgPunctuality || 0) * (workerData.ratingCount || 0) + punctuality) / newCount;
+                    batch.update(ratedUserRef, { avgEfficiency: newAvgEff, avgPunctuality: newAvgPunc, ratingCount: newCount });
+                }
+                await batch.commit();
+                showToast("Rating submitted successfully!");
+                el.modalContainer.innerHTML = '';
+            } catch(error) {
+                console.error("Error submitting rating: ", error);
+                showToast("Failed to submit rating.");
+            } finally {
+                showLoading(false);
+            }
+        };
+
+        const acceptJob = async (jobId) => {
+            showLoading(true);
+            try {
+                await updateDoc(doc(db, `artifacts/${appId}/public/data/jobs`, jobId), {
+                    workerId: currentUser.uid,
+                    workerName: currentUserProfile.name,
+                    workerPhotoURL: currentUserProfile.photoURL || null,
+                    status: 'in-progress'
+                });
+                showToast("Job accepted! It's now in your 'My Jobs' list.");
+            } catch(error) {
+                console.error("Error accepting job: ", error);
+                showToast("Could not accept job. It may have already been taken.");
+            } finally {
+                showLoading(false);
+            }
+        };
+        
+        const completeJob = async (jobId) => {
+            showLoading(true);
+            try {
+                await updateDoc(doc(db, `artifacts/${appId}/public/data/jobs`, jobId), { status: 'completed' });
+                showToast("Job marked as complete. You can now rate the worker.");
+            } catch (error) {
+                console.error("Error completing job: ", error);
+                showToast("Failed to mark job as complete.");
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        const handleLogout = async () => {
+            if(jobsUnsubscribe) jobsUnsubscribe();
+            if(myJobsUnsubscribe) myJobsUnsubscribe();
+            if(myPostedJobsUnsubscribe) myPostedJobsUnsubscribe();
+            localStorage.removeItem('laborlink_mobile');
+            await signOut(auth);
+            currentUser = null;
+            currentUserProfile = null;
+            updateUIForLoggedOutUser();
+            showToast("You have been signed out.");
+        };
+
+        // --- AUTH & UI STATE MANAGEMENT ---
+        async function handleUserSession(user) {
+            currentUser = user;
+            const mobile = localStorage.getItem('laborlink_mobile');
+            if (!mobile && user.isAnonymous) {
+                handleLogout(); return;
+            }
+            const userRef = doc(db, `artifacts/${appId}/public/data/users`, user.uid);
+            const userSnap = await getDoc(userRef);
+            if (userSnap.exists()) {
+                currentUserProfile = userSnap.data();
+                localStorage.setItem('laborlink_mobile', currentUserProfile.mobile);
+                currentUserProfile.role ? updateUIForLoggedInUser() : showRoleSelection();
+            } else {
+                if (!mobile) { showLoading(false); return; }
+                const profileData = { uid: user.uid, mobile, createdAt: serverTimestamp(), name: `User ${mobile.slice(-4)}` };
+                await setDoc(userRef, profileData);
+                currentUserProfile = profileData;
+                showRoleSelection();
+            }
+            showLoading(false);
+        }
+        
+        const showRoleSelection = () => {
+            el.loginSection.classList.add('hidden');
+            el.roleSelectionSection.classList.remove('hidden');
+        }
+
+        function updateUIForLoggedInUser() {
+            el.loginSection.classList.add('hidden');
+            el.roleSelectionSection.classList.add('hidden');
+            el.dashboardSection.classList.remove('hidden');
+            el.userInfo.classList.remove('hidden');
+            el.userInfo.classList.add('flex');
+            el.userNameDisplay.textContent = `Hi, ${currentUserProfile.name || ''}`;
+            el.userAvatarHeader.src = currentUserProfile.photoURL || 'https://placehold.co/40x40/E2E8F0/4A5568?text=U';
+            renderDashboard();
+        }
+
+        function updateUIForLoggedOutUser() {
+            el.dashboardSection.innerHTML = '';
+            el.dashboardSection.classList.add('hidden');
+            el.roleSelectionSection.classList.add('hidden');
+            el.userInfo.classList.add('hidden');
+            el.userInfo.classList.remove('flex');
+            el.loginSection.classList.remove('hidden');
+        }
+
+        // --- INITIALIZATION ---
+        const initialize = () => {
+            document.getElementById('footer-year').textContent = new Date().getFullYear();
+            app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            auth = getAuth(app);
+            storage = getStorage(app);
+            setPersistence(auth, browserLocalPersistence);
+
+            el.loginForm.addEventListener('submit', handleLogin);
+            el.logoutButton.addEventListener('click', handleLogout);
+            el.profileButton.addEventListener('click', openProfileModal);
+            el.languageToggleBtn.addEventListener('click', () => switchLanguage(currentLanguage === 'en' ? 'hi' : 'en'));
+            document.querySelectorAll('.role-choice-btn').forEach(btn => btn.addEventListener('click', handleSetRole));
+
+            onAuthStateChanged(auth, (user) => {
+                if (user) { handleUserSession(user); } 
+                else { updateUIForLoggedOutUser(); showLoading(false); }
+            });
+            lucide.createIcons();
+        };
+
+        window.onload = initialize;
+    </script>
+    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyCKeSUs5jHBRh0UVNNGqReI087n0Mh54oo",
+  authDomain: "labourlink24.firebaseapp.com",
+  projectId: "labourlink24",
+  storageBucket: "labourlink24.firebasestorage.app",
+  messagingSenderId: "879093235340",
+  appId: "1:879093235340:web:13599c21970a1c6cd545a9",
+  measurementId: "G-NVP14S53L7"
+};
+</body>
+</html>
+
